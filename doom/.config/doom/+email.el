@@ -26,10 +26,7 @@
           (mu4e--server-move docid (mu4e--mark-check-target target) "-N"))))
 
 (after! org-msg
-  ;; use a monospace font in the HTML that gets sent
+  (setq org-msg-options (concat org-msg-options " \\n:t"))
   (dolist (rule org-msg-enforce-css)
     (when-let ((font (assq 'font-family (nth 2 rule))))
-      (setcdr font "monospace")))
-
-  ;; keep line breaks as you type them
-  (setq org-msg-options (concat org-msg-options " \\n:t")))
+      (setcdr font "monospace"))))

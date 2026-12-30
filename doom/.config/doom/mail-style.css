@@ -1,0 +1,28 @@
+p,
+div,
+li,
+h1,
+h2,
+h3 {
+    font-family: monospace;
+    font-size: 10pt;
+}
+h1,
+h2,
+h3 {
+    font-family: monospace;
+    font-weight: bold;
+}
+b {
+    font-family: monospace;
+    font-weight: bold;
+}
+pre,
+code {
+    font-family: monospace;
+}
+blockquote {
+    font-family: monospace;
+    border-left: 3px solid #cccccc;
+    padding-left: 8px;
+}
