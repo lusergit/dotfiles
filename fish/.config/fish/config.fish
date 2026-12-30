@@ -1,112 +1,77 @@
-set -U fish_greeting
+# Shell-wide environment
+set -g fish_greeting
+set -gx EDITOR "emacsclient -c"
+set -gx ERL_AFLAGS "-kernel shell_history enabled"
+set -gx GOPATH "$HOME/go"
+set -gx GEM_HOME "$HOME/.gems"
 
-# Source completions only if interactive
-if status is-interactive
-    # Starship prompt
-    starship init fish | source
-
-    # atuin
-    source $HOME/.atuin/bin/env.fish
-    atuin init fish | source
-
-    # # JJ
-    # COMPLETE=fish jj | source
+# Homebrew
+for brew_bin in /home/linuxbrew/.linuxbrew/bin/brew /opt/homebrew/bin/brew
+    if test -x "$brew_bin"
+        "$brew_bin" shellenv fish | source
+        break
+    end
 end
 
-# path
-fish_add_path $HOME/.local/bin
+# User-installed tools. Nonexistent directories are ignored by fish_add_path.
+fish_add_path --global --path --prepend \
+    "$HOME/.local/bin" \
+    "$HOME/.opencode/bin" \
+    "$HOME/.humanlog/bin" \
+    "$HOME/.gems/bin" \
+    "$HOME/.nimble/bin" \
+    "$HOME/.cabal/bin" \
+    "$HOME/.ghcup/bin" \
+    "$HOME/.cargo/bin" \
+    "$GOPATH/bin"
 
-# GPG
-set -gx GPG_TTY (tty)
+# ASDF shims need to precede version-managed executables.
+set -l asdf_shims "$HOME/.asdf/shims"
+if set -q ASDF_DATA_DIR
+    set asdf_shims "$ASDF_DATA_DIR/shims"
+end
+fish_add_path --global --path --prepend "$asdf_shims"
 
-# Aliases
+# Interactive shell setup
+if status is-interactive
+    if command -q starship
+        starship init fish | source
+    end
+
+    if command -q atuin
+        atuin init fish | source
+    end
+
+    if command -q tty
+        set -l tty_name (command tty 2>/dev/null)
+        if test -n "$tty_name"
+            set -gx GPG_TTY "$tty_name"
+        end
+    end
+
+    if command -q gsettings
+        set -l gtk_theme (command gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)
+        if test "$gtk_theme" = "'adw-gtk3'"
+            fish_config theme choose modus-operandi
+        else
+            fish_config theme choose modus-vivendi
+        end
+    end
+end
+
+# Emacs
 alias estatus="systemctl --user status emacs"
 alias estart="systemctl --user start emacs"
 alias estop="systemctl --user stop emacs"
 alias erestart="systemctl --user restart emacs"
-
 alias et="emacsclient -t"
 alias ec="emacsclient -c"
 
-set -gx EDITOR "emacsclient -c"
-
+# eza
 alias ls="eza -1lxXh --smart-group --git"
 alias la="eza -1lxXha --smart-group --git"
 
-export ERL_AFLAGS="-kernel shell_history enabled"
-
-# Haskell
-set -q GHCUP_INSTALL_BASE_PREFIX[1]; or set GHCUP_INSTALL_BASE_PREFIX $HOME
-set -gx PATH $HOME/.cabal/bin $PATH /home/luser/.ghcup/bin # ghcup-env
-
-# Nim
-set -ga fish_user_paths /home/luser/.nimble/bin
-
-# Go
-set -x GOPATH $HOME/go
-set -x PATH $PATH $GOPATH/bin
-set -x GOPATH $HOME/go
-set -x PATH $PATH $GOPATH/bin
-
-set -gx COLOR_SCHEME (gsettings get org.gnome.desktop.interface gtk-theme)
-
-if [ "$COLOR_SCHEME" = "'adw-gtk3'" ]
-    fish_config theme choose modus-operandi
-else
-    fish_config theme choose modus-vivendi
-end
-
-fish_add_path /home/luser/.humanlog/bin
-
-# ASDF configuration code
-if test -z $ASDF_DATA_DIR
-    set _asdf_shims "$HOME/.asdf/shims"
-else
-    set _asdf_shims "$ASDF_DATA_DIR/shims"
-end
-
-# Do not use fish_add_path (added in Fish 3.2) because it
-# potentially changes the order of items in PATH
-if not contains $_asdf_shims $PATH
-    set -gx --prepend PATH $_asdf_shims
-end
-set --erase _asdf_shims
-
-function open_pr
-    set change "$argv[1]"
-    jj git push -c "$change"
-    set bookmark "$(jj show "$change" --template 'remote_bookmarks' --no-patch | sd '\s+' '\n' | rg '^push-' | head -n 1 | sd '\@.*' '')"
-    set description "$(jj show "$change" --template 'description' --no-patch)"
-    set header "$(echo "$description" | head -n 1)"
-    set body "$(echo "$description" | tail -n +2 | rg -v '^[\w\-]+:\s' | rg --multiline --multiline-dotall '\s*([^\s].*[^\s]\n)\s*' -r '$1')"
-    gh pr create --base "$argv[2]" --body "$body" --title "$header" --head "lusergit:$bookmark"
-end
-
-# jekyll
-set -gx GEM_HOME "$HOME/.gems"
-fish_add_path "$HOME/.gems/bin"
-
-# brew
-if test -d /home/linuxbrew/.linuxbrew
-    # Homebrew is installed on Linux
-
-    set -gx HOMEBREW_PREFIX "/home/linuxbrew/.linuxbrew"
-    set -gx HOMEBREW_CELLAR "/home/linuxbrew/.linuxbrew/Cellar"
-    set -gx HOMEBREW_REPOSITORY "/home/linuxbrew/.linuxbrew/Homebrew"
-    set -gx PATH "/home/linuxbrew/.linuxbrew/bin" "/home/linuxbrew/.linuxbrew/sbin" $PATH
-    set -q MANPATH; or set MANPATH ''
-    set -gx MANPATH "/home/linuxbrew/.linuxbrew/share/man" $MANPATH
-    set -q INFOPATH; or set INFOPATH ''
-    set -gx INFOPATH "/home/linuxbrew/.linuxbrew/share/info" $INFOPATH
-
-    # Homebrew asked for this in order to `brew upgrade`
-    set -gx HOMEBREW_GITHUB_API_TOKEN {api token goes here, don't remember where that's created}
-else if test -d /opt/homebrew
-    # Homebrew is installed on MacOS
-
-    /opt/homebrew/bin/brew shellenv | source
-end
-
+# Terminal integration with Emacs
 if test "$INSIDE_EMACS" = ghostel
     # Open a file in Emacs from the terminal
     function e
@@ -123,9 +88,3 @@ if test "$INSIDE_EMACS" = ghostel
         ghostel_cmd magit-status-setup-buffer (pwd)
     end
 end
-
-# opencode
-fish_add_path /home/luser/.opencode/bin
-
-# Added by Antigravity CLI installer
-set -gx PATH "/home/luser/.local/bin" $PATH
