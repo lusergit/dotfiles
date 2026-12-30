@@ -1,0 +1,6 @@
+{
+  "KPlugin": { "Id": "maxkeys", "Name": "Maximize and restore keys" },
+  "KPackageStructure": "KWin/Script",
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}
