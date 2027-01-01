@@ -23,6 +23,7 @@ fish_add_path --global --path --prepend \
     "$HOME/.cabal/bin" \
     "$HOME/.ghcup/bin" \
     "$HOME/.cargo/bin" \
+    "$HOME/.local/bin" \
     "$GOPATH/bin"
 
 # ASDF shims need to precede version-managed executables.
