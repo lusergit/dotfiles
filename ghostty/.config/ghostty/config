@@ -7,4 +7,4 @@ window-width = 100
 
 font-size = 16
 
-theme = light:modus-operandi,dark:modus-vivendi
+theme = modus-vivendi

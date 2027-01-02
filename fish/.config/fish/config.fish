@@ -50,14 +50,15 @@ if status is-interactive
         end
     end
 
-    if command -q gsettings
-        set -l gtk_theme (command gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)
-        if test "$gtk_theme" = "'adw-gtk3'"
-            fish_config theme choose modus-operandi
-        else
-            fish_config theme choose modus-vivendi
-        end
-    end
+    # if command -q gsettings
+    #     set -l gtk_theme (command gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null)
+    #     if test "$gtk_theme" = "'adw-gtk3'"
+    #         fish_config theme choose modus-operandi
+    #     else
+    #         fish_config theme choose modus-vivendi
+    #     end
+    # end
+    fish_config theme choose modus-vivendi
 end
 
 # Emacs
